@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_profile.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+    </head>
+
+ <body>
+    <div class="box">
+        <button class="Back" onclick="window.location.href='/home.html'">Back</button>
+        <div class="details-cont">
+            <div class="profiepic">
+                <img id="profilepic" src="./static/profile.png" alt="profilepic" />
+                <input type="file" id="file-input" accept="image/png, image/jpeg" style="display: none;" />
+                <button id="add-photo-btn" onclick="document.getElementById('file-input').click();">Add Photo</button>
+            </div>
+            <div class="user-info">
+                <h2>{{UserName}}</h2>
+                
+                
+            </div>
+
+
+        </div>
+
+        <div class="post-cont">
+
+
+        </div>
+
+    </div>
+ </body>
+
+
+
+
+</html>
