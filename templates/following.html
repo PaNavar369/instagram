@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_following.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+    </head>
+
+    <body>
+
+        <nav class="navbar">
+            <button class="back-btn" onclick="window.location.href='/profile.html'">Back</button>
+        </nav>
+
+        <div class="main-container">
+            <form action="/search" method="get" class="search">
+                <input type="text" name="query" placeholder="Search for user..." class="search-input" required>
+                <button type="submit" class="search-btn" onclick="window.location.href='/following.html'">Search</button>
+            </form>
+
+            
+            
+            <div class="fetched-results">
+                <h6>  users form data base </h6>
+              {%for user in users%}
+                <div class="user-db">
+                    <div class="names">
+                        <p>{{user.FirstName}}</p>
+                        <h6>{{user.UserName}}</h6>
+                    </div>
+                    {%if user.is_following%}
+                    <form action="/unfollow" class="unfollow">
+                        <input type="hidden" name="user_FirstName" value="{{ user.FirstName }}">
+                        <button class="unfollow"> UnFollow </button>
+                    </form>
+                    {% else %}
+                    <form  action="/Follow" class="Follow-action" Method="post">
+                        <input type="hidden" name="user_FirstName" value="{{ user.FirstName }}">
+                        <input type="hidden" name="user_UserName" value="{{ user.UserName }}">
+                        <button class="Follow"> Follow </button>
+                    </form>
+                    {%endif%}
+                    
+                </div>
+               
+              {% endfor %}
+            </div>
+
+        </div>
+
+       
+
+    </body>
+
+
+
+
+
+
+
+
+</html>
