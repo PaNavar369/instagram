@@ -197,7 +197,47 @@ async def searched_resuts(request: Request):
     
     return templates.TemplateResponse("/following.html", {"request": request, "users": other_user,"is_following": is_following})
 
+@app.get('/search', response_class=HTMLResponse)
+async def searched_results(request:Request,query:str=Query(...)):
+    print("search route enter")
+    users_ref = db.collection("User")
+    matched_users = []
+    
+    logged_in_email=request.cookies.get("auth_email")
+    print(logged_in_email)
+    logged_in_user_query = users_ref.where("email", "==", logged_in_email).limit(1).stream()
+    for user in logged_in_user_query:
+        user_info=user.to_dict()
+        following_usernames = [u["UserName"] for u in user_info.get("Following", [])]
 
+    
+    
+    
+    
+    
+    
+    #for search 
+    query_ref = users_ref.where("FirstName", ">=", query).where("FirstName", "<=", query + '\uf8ff').stream()
+
+    for user in query_ref:
+        user_data = user.to_dict()
+        is_following = user_data["UserName"] in following_usernames
+        matched_users.append({
+            "FirstName": user_data["FirstName"],
+            "UserName": user_data["UserName"],
+            "is_following": is_following
+        })
+        print(matched_users)
+        print(user_data['Following'])
+    
+    
+    
+    
+    
+    return templates.TemplateResponse("/following.html",{"request":request,"matched_users": matched_users,"is_following": is_following})
+    
+    
+    
 @app.post('/Follow', response_class=HTMLResponse)
 async def follow(request: Request,
                   user_FirstName: str = Form(...),
@@ -211,19 +251,34 @@ async def follow(request: Request,
     query = users_ref.where("email", "==", logged_in_email).limit(1).stream()
     for user_docs in query:
         user_ref = users_ref.document(user_docs.id)  # get the document reference by ID
+        logged_in_user_data = user_docs.to_dict()
         user_ref.update({
             "Following": firestore.ArrayUnion([{
                 "FirstName": user_FirstName,
                 "UserName": user_UserName
             }])
         })
+        
+    # to update in "Followers" list
+    followed_user_query = users_ref.where("UserName", "==", user_UserName).limit(1).stream()
+    for doc in followed_user_query:
+        followed_user_ref = users_ref.document(doc.id)
+        followed_user_ref.update({
+            "Followers": firestore.ArrayUnion([{
+                "FirstName": logged_in_user_data["FirstName"],
+                "UserName": logged_in_user_data["UserName"]
+            }])
+        })
+         # stop after the first match
+
+    
 
         # After update, fetch the updated data for following users
-        updated_doc = user_ref.get()
-        updated_data = updated_doc.to_dict()
-        following_data = updated_data.get("Following", [])
-        following_UserNames = [user["UserName"] for user in following_data]
-        print(following_UserNames)
+    updated_doc = user_ref.get()
+    updated_data = updated_doc.to_dict()
+    following_data = updated_data.get("Following", [])
+    following_UserNames = [user["UserName"] for user in following_data]
+    print(following_UserNames)
     
     # After updating, fetch all users and check their follow status
     all_users = users_ref.stream()
@@ -239,3 +294,59 @@ async def follow(request: Request,
             })
     
     return templates.TemplateResponse("/following.html", {"request": request, "users": other_user, "following_UserNames": following_UserNames})
+@app.post('/unfollow', response_class=HTMLResponse)
+async def unfollow(request:Request,
+                   user_FirstName:str=Form(...),
+                   user_UserName:str=Form(...)):
+    print("unfollow button is clicked ")
+    print(user_FirstName)
+    print(user_UserName)
+    logged_in_email = request.cookies.get("auth_email")
+    print(logged_in_email)
+    users_ref = db.collection("User")
+    query = users_ref.where("email", "==", logged_in_email).limit(1).stream()
+    for user_docs in query:
+        user_ref = users_ref.document(user_docs.id)  # get the document reference by ID
+        logged_in_user_data = user_docs.to_dict()
+        user_ref.update({
+            "Following": firestore.ArrayRemove([{
+                "FirstName": user_FirstName,
+                "UserName": user_UserName
+            }])
+        })
+        
+    followed_user_query = users_ref.where("UserName", "==", user_UserName).limit(1).stream()
+    for doc in followed_user_query:
+        followed_user_ref = users_ref.document(doc.id)
+        followed_user_ref.update({
+            "Followers": firestore.ArrayRemove([{
+                "FirstName": logged_in_user_data["FirstName"],
+                "UserName": logged_in_user_data["UserName"]
+            }])
+        })
+    updated_doc = user_ref.get()
+    updated_data = updated_doc.to_dict()
+    following_data = updated_data.get("Following", [])
+    following_UserNames = [user["UserName"] for user in following_data]
+    print(following_UserNames)
+    all_users = users_ref.stream()
+    other_user = []
+    for user in all_users:
+        user_data = user.to_dict()
+        if user_data['email'] != logged_in_email:
+            is_following = user_data['UserName'] in following_UserNames
+            other_user.append({
+                "FirstName": user_data['FirstName'],
+                "UserName": user_data['UserName'],
+                "is_following": is_following
+            })
+            
+            
+        
+            
+    return templates.TemplateResponse("/following.html", {"request": request, "users": other_user, "following_UserNames": following_UserNames})
+
+
+
+   
+    
