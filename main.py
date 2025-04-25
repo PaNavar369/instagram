@@ -1,3 +1,4 @@
+from http.client import HTTPException
 from fastapi import FastAPI, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -42,15 +43,12 @@ async def root(request:Request):
 async def login(request:Request, email: str = Form(...), password: str = Form(...), action: Optional[str] = Form(None)):
     print("post enter")
     users_ref = db.collection("User")
-    
-    
     query = users_ref.where("email", "==", email).stream()
     existing_user = list(query)
-    
-    
+   
     if existing_user:
         user_data = existing_user[0].to_dict() 
-      
+        
         if 'first_login' not in user_data or user_data['first_login'] is True:
             posts_ref = db.collection("Post")
             posts_ref.add({
@@ -62,8 +60,10 @@ async def login(request:Request, email: str = Form(...), password: str = Form(..
             users_ref.document(existing_user[0].id).update({"first_login": False})
             
         response = RedirectResponse(url="/home.html", status_code=303)
-        response.set_cookie(key="auth_email", value=email)
-        return templates.TemplateResponse("/home.html", {"request": request})
+        response.set_cookie(key="auth_email", value=(email))
+        print(response)
+        return response
+        #return templates.TemplateResponse("/home.html", {"request": request, "response":response})
     else:
        
         return templates.TemplateResponse("main.html",{"request": request,"error_message":"user not found please try register "})
@@ -115,6 +115,8 @@ async def signup(request:Request,
             "email": email,
             "password": password,
             "UserName":UserName,
+            "Followers":[],
+            "Following":[],
             "first_login": True  
         }
         
@@ -125,12 +127,115 @@ async def signup(request:Request,
     
 @app.get('/profile.html', response_class=HTMLResponse)
 async def profile(request:Request): 
-    print("enetr to profile")
+    print("Entered profile")
+    email = request.cookies.get("auth_email")
+    print(email)
+    users_ref=db.collection("User")
+    users_ref = db.collection("User")
+    query = users_ref.where("email", "==", email).limit(1).stream()
+    user_data = None
+    for doc in query:
+        user_data = doc.to_dict()
+        break
+    print(user_data)
+    UserName=user_data['UserName']
+    FirstName=user_data['FirstName']
+    followers_count=len(user_data['Followers'])
+    following_count= len(user_data['Following'])
     
-    users_ref= db.collection("User") 
-     
-       
-       
-       
-       
-    return templates.TemplateResponse("/profile.html",{"request":request})
+    
+    post_ref= db.collection("Post")
+    query=post_ref.where("Username","==",UserName).limit(1).stream()
+  
+    for doc in query:
+        posts_data=doc.to_dict()
+        break
+    print(posts_data)
+    posts_count=len(posts_data['Posts'])
+    
+    
+    return templates.TemplateResponse("/profile.html", {"request":request , "UserName": UserName,"FirstName":FirstName ,"posts_count":posts_count,"followers_count":followers_count,"following_count":following_count})
+    
+
+
+
+@app.get('/following.html', response_class=HTMLResponse)
+async def searched_resuts(request: Request):
+    print("search button is clicked")
+
+    logged_in_email = request.cookies.get("auth_email")
+    print(logged_in_email)
+    users_ref = db.collection("User")
+    all_users = users_ref.stream()
+    other_user = []
+    following = []
+
+    # Query the logged-in user's data to get their "Following" list
+    logged_in_user = None
+    query = users_ref.where("email", "==", logged_in_email).limit(1).stream()
+    for user in query:
+        logged_in_user = user.to_dict()
+        break
+
+    # If the logged-in user exists, check their "Following" list
+    if logged_in_user:
+        following_usernames = [user["UserName"] for user in logged_in_user['Following']]
+
+        # Loop through all users and add a "Follow" or "Unfollow" button depending on the "Following" list
+        for user in all_users:
+            user_data = user.to_dict()
+            print(user_data['email'])
+
+            if user_data['email'] != logged_in_email:
+                # Check if the logged-in user is following this user
+                is_following = user_data['UserName'] in following_usernames
+                other_user.append({
+                    "FirstName": user_data['FirstName'],
+                    "UserName": user_data['UserName'],
+                    "is_following": is_following
+                })
+    
+    return templates.TemplateResponse("/following.html", {"request": request, "users": other_user,"is_following": is_following})
+
+
+@app.post('/Follow', response_class=HTMLResponse)
+async def follow(request: Request,
+                  user_FirstName: str = Form(...),
+                  user_UserName: str = Form(...)):
+    print("Follow Button is clicked")
+    logged_in_email = request.cookies.get("auth_email")
+    print(logged_in_email)
+    users_ref = db.collection("User")
+    
+    # Query to get the logged-in user and update their "Following" list
+    query = users_ref.where("email", "==", logged_in_email).limit(1).stream()
+    for user_docs in query:
+        user_ref = users_ref.document(user_docs.id)  # get the document reference by ID
+        user_ref.update({
+            "Following": firestore.ArrayUnion([{
+                "FirstName": user_FirstName,
+                "UserName": user_UserName
+            }])
+        })
+
+        # After update, fetch the updated data for following users
+        updated_doc = user_ref.get()
+        updated_data = updated_doc.to_dict()
+        following_data = updated_data.get("Following", [])
+        following_UserNames = [user["UserName"] for user in following_data]
+        print(following_UserNames)
+    
+    # After updating, fetch all users and check their follow status
+    all_users = users_ref.stream()
+    other_user = []
+    for user in all_users:
+        user_data = user.to_dict()
+        if user_data['email'] != logged_in_email:
+            is_following = user_data['UserName'] in following_UserNames
+            other_user.append({
+                "FirstName": user_data['FirstName'],
+                "UserName": user_data['UserName'],
+                "is_following": is_following
+            })
+    
+    return templates.TemplateResponse("/following.html", {"request": request, "users": other_user, "following_UserNames": following_UserNames})
