@@ -13,19 +13,42 @@
             <div class="profiepic">
                 <img id="profilepic" src="./static/profile.png" alt="profilepic" />
                 <input type="file" id="file-input" accept="image/png, image/jpeg" style="display: none;" />
+                <p>{{UserName}}</p>
                 <button id="add-photo-btn" onclick="document.getElementById('file-input').click();">Add Photo</button>
             </div>
             <div class="user-info">
-                <h2>{{UserName}}</h2>
-                
-                
+             <p> {{FirstName}}</p>
+                 <div class="firstNameexcluded">
+                    <div class="postscount">
+                       <a> Posts</p>
+                       <p> {{posts_count}} </p>
+                    </div>
+                   
+                    <div class="following">
+                        <a href="/following.html" class="info-link">
+                        <p> Following </p>
+                        </a>
+                        <p> {{following_count}} </p>
+                    </div>
+                  
+                   
+                    <div class="followers">
+                        <!-- 'user' here is the user whose profile you're viewing -->
+                         <a href="/following"   class="info-link">
+
+                        <p> Followers </p>
+                        </a>
+                        <p> {{followers_count}} </p>
+                    </div>
+                    
+                 </div>
             </div>
 
 
         </div>
 
         <div class="post-cont">
-
+            
 
         </div>
 
