@@ -1,15 +1,18 @@
 from http.client import HTTPException
-from fastapi import FastAPI, Request, Form, Query
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import FastAPI, Request, Form, Query,File,UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import google.oauth2.id_token
 from google.auth.transport import requests
 from google.cloud import firestore
 from typing import Optional
-import json
+import json,os,shutil
+from google.cloud import storage
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
+from PIL import Image
+from io import BytesIO
 
 
 
@@ -146,15 +149,26 @@ async def profile(request:Request):
     
     post_ref= db.collection("Post")
     query=post_ref.where("Username","==",UserName).limit(1).stream()
-  
+    posts_list=[]
     for doc in query:
         posts_data=doc.to_dict()
+        posts_list = posts_data.get('Posts', [])
         break
     print(posts_data)
-    posts_count=len(posts_data['Posts'])
+    posts_count=len(posts_list)
+    
+    sorted_posts = sorted(posts_list, 
+                         key=lambda x: x.get('created_at', ''), 
+                         reverse=True)
     
     
-    return templates.TemplateResponse("/profile.html", {"request":request , "UserName": UserName,"FirstName":FirstName ,"posts_count":posts_count,"followers_count":followers_count,"following_count":following_count})
+    return templates.TemplateResponse("/profile.html", {"request":request , 
+                                                        "UserName": UserName,
+                                                        "FirstName":FirstName ,
+                                                        "posts_count":posts_count,
+                                                        "followers_count":followers_count,
+                                                        "following_count":following_count,
+                                                        "posts": sorted_posts})
     
 
 
@@ -346,7 +360,100 @@ async def unfollow(request:Request,
             
     return templates.TemplateResponse("/following.html", {"request": request, "users": other_user, "following_UserNames": following_UserNames})
 
-
-
-   
+@app.get('/create_post.html', response_class=HTMLResponse)
+async def create_post(request:Request):
+    print("create post route enetr")
     
+    
+    
+    return templates.TemplateResponse("/create_post.html",{"request":request})
+ 
+ 
+ 
+   
+
+
+
+DB_FILE = "posts.json"  # still your simulated db
+
+# Function to upload to Firebase Storage
+def upload_to_storage(file, filename):
+    storage_client = storage.Client()
+   # bucket = storage_client.bucket("focused-studio-451520-v1.appspot.com")
+    bucket=storage_client.bucket("focused-studio-451520-v1.firebasestorage.app")
+    # Specify the folder as "myfirstproject"
+    blob = bucket.blob(f"My First Project/images/{filename}")
+    blob.upload_from_file(file.file, content_type=file.content_type)
+    blob.make_public()
+    return blob.public_url
+
+
+@app.post("/create_post", response_class=HTMLResponse)
+
+
+
+
+async def create_post(request: Request,
+                      caption: str = Form(...),
+                      image: UploadFile = File(...)):
+    print("post request enter")
+
+    try:
+        email = request.cookies.get("auth_email")
+        if not email:
+            return JSONResponse({"error": "User not logged in"}, status_code=401)
+
+        users_ref = db.collection("User")
+        query = users_ref.where("email", "==", email).limit(1).stream()
+
+        user_data = None
+        for user in query:
+            user_data = user.to_dict()
+            username = user_data['UserName']
+            break
+
+        if not user_data:
+            return JSONResponse({"error": "User not found in database"}, status_code=404)
+
+        posts_ref = db.collection("Post")
+        post_doc_ref = posts_ref.document(username)
+
+        # Upload to Firebase Storage
+        timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+        filename = f"{timestamp}_{image.filename}"
+        public_url = upload_to_storage(image, filename)
+
+        post_entry = {
+            "username": username,
+            "caption": caption,
+            "image_url": public_url,  # <-- use public URL here
+            "created_at": datetime.utcnow().isoformat()
+        }
+
+        post_doc = post_doc_ref.get()
+
+        if post_doc.exists:
+            post_doc_ref.update({
+                "Posts": firestore.ArrayUnion([post_entry])
+            })
+        else:
+            post_doc_ref.set({
+                "Username": username,
+                "Posts": [post_entry]
+            })
+
+        updated_post_doc = post_doc_ref.get()
+        all_posts = []
+
+        if updated_post_doc.exists:
+            post_data = updated_post_doc.to_dict()
+            all_posts = post_data.get("Posts", [])
+
+        return templates.TemplateResponse("home.html", {
+            "request": request,
+            "message": "Post created successfully!",
+            "posts": list(reversed(all_posts))
+        })
+
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
