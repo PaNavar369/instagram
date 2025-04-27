@@ -175,7 +175,7 @@ async def profile(request:Request):
 
 @app.get('/following.html', response_class=HTMLResponse)
 async def searched_resuts(request: Request):
-    print("search button is clicked")
+    print("follow button is clicked")
 
     logged_in_email = request.cookies.get("auth_email")
     print(logged_in_email)
@@ -457,3 +457,88 @@ async def create_post(request: Request,
 
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
+
+
+
+
+@app.get("/profile/{UserName}", response_class=HTMLResponse)
+async def profile_username( request:Request,
+                           UserName:str):
+    print("Entered profile")
+    
+    
+    users_ref = db.collection("User")
+    query = users_ref.where("UserName", "==", UserName).limit(1).stream()
+    user_data = None
+    for doc in query:
+        user_data = doc.to_dict()
+        break
+    print(user_data)
+   # UserName=user_data['UserName']
+    FirstName=user_data['FirstName']
+    followers_count=len(user_data['Followers'])
+    following_count= len(user_data['Following'])
+    
+    
+    post_ref= db.collection("Post")
+    query=post_ref.where("Username","==",UserName).limit(1).stream()
+    posts_list=[]
+    for doc in query:
+        posts_data=doc.to_dict()
+        posts_list = posts_data.get('Posts', [])
+        break
+    
+    posts_count=len(posts_list)
+    
+    sorted_posts = sorted(posts_list, 
+                         key=lambda x: x.get('created_at', ''), 
+                         reverse=True)
+    
+    
+    return templates.TemplateResponse("/profile.html", {"request":request , 
+                                                        "UserName": UserName,
+                                                        "FirstName":FirstName ,
+                                                        "posts_count":posts_count,
+                                                        "followers_count":followers_count,
+                                                        "following_count":following_count,
+                                                        "posts": sorted_posts})
+    
+
+@app.get("/following/{UserName}", response_class=HTMLResponse)
+async def respective_following(request:Request,
+                               UserName:str):
+    print(UserName)
+    print("follow2 button is clicked")
+
+   
+    users_ref = db.collection("User")
+    all_users = users_ref.stream()
+    other_user = []
+    following = []
+
+    # Query the logged-in user's data to get their "Following" list
+    logged_in_user = None
+    query = users_ref.where("UserName", "==",UserName).limit(1).stream()
+    for user in query:
+        logged_in_user = user.to_dict()
+        break
+
+    # If the logged-in user exists, check their "Following" list
+    if logged_in_user:
+        following_usernames = [user["UserName"] for user in logged_in_user['Following']]
+
+        # Loop through all users and add a "Follow" or "Unfollow" button depending on the "Following" list
+        for user in all_users:
+            user_data = user.to_dict()
+            print(user_data['email'])
+
+            if user_data['UserName'] != UserName:
+                # Check if the logged-in user is following this user
+                is_following = user_data['UserName'] in following_usernames
+                other_user.append({
+                    "FirstName": user_data['FirstName'],
+                    "UserName": user_data['UserName'],
+                    "is_following": is_following
+                })
+    
+    return templates.TemplateResponse("/following.html", {"request": request, "users": other_user,"is_following": is_following})
