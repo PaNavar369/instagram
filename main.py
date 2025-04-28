@@ -73,7 +73,29 @@ async def login(request:Request, email: str = Form(...), password: str = Form(..
     
 @app.get("/home.html", response_class=HTMLResponse)
 async def serve_home(request: Request):
-    return templates.TemplateResponse("home.html", {"request": request})
+    email = request.cookies.get("auth_email")
+    print(email)
+     
+    users_ref = db.collection("User")
+    query = users_ref.where('email', '==', email).limit(1)
+    user_docs = query.stream()
+    for doc in user_docs:
+        user_doc = doc.to_dict()
+        break
+    print(user_doc)
+    current_loggedIn=print(user_doc['UserName'])
+    posts_ref = db.collection("Post")
+    posts_query = posts_ref.order_by('Timestamp', direction=firestore.Query.DESCENDING).limit(50)
+    posts = posts_query.stream()
+
+    posts_list = []
+    for post in posts:
+        post_data = post.to_dict()
+        posts_list.append(post_data)
+     
+     
+    
+    return templates.TemplateResponse("home.html", {"request": request,"posts_list":posts_list})
     
  
 
@@ -154,7 +176,7 @@ async def profile(request:Request):
         posts_data=doc.to_dict()
         posts_list = posts_data.get('Posts', [])
         break
-    print(posts_data)
+   # print(posts_data)
     posts_count=len(posts_list)
     
     sorted_posts = sorted(posts_list, 
@@ -243,18 +265,16 @@ async def searched_results(request:Request,query:str=Query(...)):
         })
         print(matched_users)
         print(user_data['Following'])
-    
-    
-    
-    
-    
-    return templates.TemplateResponse("/following.html",{"request":request,"matched_users": matched_users,"is_following": is_following})
-    
-    
-    
+    if not matched_users:
+       print("No matched users found.")
+
+
+    return templates.TemplateResponse("/following.html", {"request": request, "matched_users": matched_users})
+
+   
 @app.post('/Follow', response_class=HTMLResponse)
 async def follow(request: Request,
-                  user_FirstName: str = Form(...),
+                  user_FirstName: Optional[str] = Form(None),
                   user_UserName: str = Form(...)):
     print("Follow Button is clicked")
     logged_in_email = request.cookies.get("auth_email")
@@ -542,3 +562,42 @@ async def respective_following(request:Request,
                 })
     
     return templates.TemplateResponse("/following.html", {"request": request, "users": other_user,"is_following": is_following})
+
+
+@app.get("/followers/{UserName}", response_class=HTMLResponse)
+async def followers(request:Request,
+                    UserName:str):
+    print(UserName)
+    users_ref=db.collection("User")
+    query = users_ref.where('UserName', '==', UserName).limit(1)
+    results = query.stream()
+    
+    user_doc = None
+    for doc in results:
+        user_doc = doc.to_dict()
+        break
+    print(user_doc)
+    followers_list = user_doc.get('Followers', [])
+    print("the followers are below")
+    print(followers_list)
+    
+    following_list=user_doc.get("Following",[])
+    print("Following list")
+    print(following_list)
+    followers_usernames = [{'UserName':follower.get('UserName')} for follower in followers_list]
+    following_usernames = [{'UserName':following.get('UserName')} for following in following_list]
+    mutual_followers = [follower for follower in followers_usernames if follower in following_usernames]
+    non_mutual_followers = [follower for follower in followers_usernames if follower not in mutual_followers]
+    print(mutual_followers)
+    print(non_mutual_followers)
+    
+
+    
+    
+    
+    
+    
+    
+    
+    
+    return templates.TemplateResponse("/followers.html",{"request":request,"followers_list":followers_list,"follower":mutual_followers, "non_mutual_followers": non_mutual_followers})
