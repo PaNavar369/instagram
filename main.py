@@ -13,6 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
 from PIL import Image
 from io import BytesIO
+from datetime import datetime
+
 
 
 
@@ -84,18 +86,33 @@ async def serve_home(request: Request):
         break
     print(user_doc)
     current_loggedIn=print(user_doc['UserName'])
-    posts_ref = db.collection("Post")
-    posts_query = posts_ref.order_by('Timestamp', direction=firestore.Query.DESCENDING).limit(50)
-    posts = posts_query.stream()
-
     posts_list = []
-    for post in posts:
-        post_data = post.to_dict()
-        posts_list.append(post_data)
-     
+    posts_ref = db.collection("Post")
+    all_posts_docs = posts_ref.stream()
+
+    for doc in all_posts_docs:
+        post_doc = doc.to_dict()
+
+        user_posts = post_doc.get('Posts', [])  # Notice capital "P" in 'Posts'
+
+        for post in user_posts:
+            post_entry = {
+                'caption': post.get('caption', ''),
+                'created_at': post.get('created_at'),
+                'image_url': post.get('image_url', ''),
+                'Username': post.get('username'),
+            }
+            posts_list.append(post_entry)
+            print(posts_list)
+
+    # Sort posts by created_at (latest first)
+    posts_list.sort(key=lambda x: x['created_at'], reverse=True)
+
+    # Limit to latest 50 posts
+    posts_list = posts_list[:50]
      
     
-    return templates.TemplateResponse("home.html", {"request": request,"posts_list":posts_list})
+    return templates.TemplateResponse("/home.html", {"request": request,"posts_list":posts_list})
     
  
 
@@ -408,15 +425,13 @@ def upload_to_storage(file, filename):
     return blob.public_url
 
 
+
+
 @app.post("/create_post", response_class=HTMLResponse)
-
-
-
-
 async def create_post(request: Request,
                       caption: str = Form(...),
                       image: UploadFile = File(...)):
-    print("post request enter")
+    print(" post request enter")
 
     try:
         email = request.cookies.get("auth_email")
@@ -438,6 +453,19 @@ async def create_post(request: Request,
         posts_ref = db.collection("Post")
         post_doc_ref = posts_ref.document(username)
 
+        post_doc = post_doc_ref.get()
+        existing_posts = post_doc.to_dict().get("Posts", []) if post_doc.exists else []
+
+        # Check for duplicate by caption and filename
+        for post in existing_posts:
+            if post["caption"] == caption and image.filename in post["image_url"]:
+                print(" Duplicate post detected — skipping insert")
+                return templates.TemplateResponse("/home.html", {
+                    "request": request,
+                    "message": "Duplicate post ignored!",
+                    "posts": list(reversed(existing_posts))
+                })
+
         # Upload to Firebase Storage
         timestamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
         filename = f"{timestamp}_{image.filename}"
@@ -446,11 +474,10 @@ async def create_post(request: Request,
         post_entry = {
             "username": username,
             "caption": caption,
-            "image_url": public_url,  # <-- use public URL here
-            "created_at": datetime.utcnow().isoformat()
+            "image_url": public_url,
+            "created_at": datetime.utcnow().isoformat(),
+            "comments": []
         }
-
-        post_doc = post_doc_ref.get()
 
         if post_doc.exists:
             post_doc_ref.update({
@@ -463,21 +490,12 @@ async def create_post(request: Request,
             })
 
         updated_post_doc = post_doc_ref.get()
-        all_posts = []
+        all_posts = updated_post_doc.to_dict().get("Posts", []) if updated_post_doc.exists else []
 
-        if updated_post_doc.exists:
-            post_data = updated_post_doc.to_dict()
-            all_posts = post_data.get("Posts", [])
-
-        return templates.TemplateResponse("home.html", {
-            "request": request,
-            "message": "Post created successfully!",
-            "posts": list(reversed(all_posts))
-        })
+        return RedirectResponse(url="/home.html", status_code=303)
 
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
-
 
 
 
@@ -590,14 +608,94 @@ async def followers(request:Request,
     non_mutual_followers = [follower for follower in followers_usernames if follower not in mutual_followers]
     print(mutual_followers)
     print(non_mutual_followers)
-    
 
     
     
-    
-    
-    
-    
-    
-    
     return templates.TemplateResponse("/followers.html",{"request":request,"followers_list":followers_list,"follower":mutual_followers, "non_mutual_followers": non_mutual_followers})
+
+
+
+
+
+@app.get("/viewpost/{Username}/{caption}", response_class=HTMLResponse)
+async def viewpost(request:Request,Username: str, caption: str):
+    print(Username)
+    print(caption)
+    doc_ref = db.collection("Post").document(Username)
+    doc = doc_ref.get()
+
+    if not doc.exists:
+        return HTMLResponse(content="User not found", status_code=404)
+
+    data = doc.to_dict()
+    posts = data.get("Posts", [])  # Make sure this matches your Firestore field name
+
+    matched_post = None
+    for post in posts:
+        print("Checking caption:", post.get("caption"))
+        if post.get("caption", "").strip() == caption.strip():
+            matched_post = post
+            break
+    print(matched_post)
+    
+    comments = matched_post.get("comments", [])
+    sorted_comments = sorted(comments, key=lambda x: x["timestamp"], reverse=True)
+
+    # Limit to 5 comments, show the rest as hidden initially
+    displayed_comments = sorted_comments[:5]
+    remaining_comments = sorted_comments[5:]
+
+    print(matched_post)
+    return templates.TemplateResponse("/viewpost.html",{"request":request, "matched_post":matched_post, "comments": displayed_comments,"remaining_comments": remaining_comments})
+    
+
+
+@app.post("/add_comment")
+async def add_comment(request: Request,
+                      post_owner: str = Form(...),
+                      post_created_at: str = Form(...),
+                      comment: str = Form(...)):
+
+    email = request.cookies.get("auth_email")
+    print("Email from cookie:", email)
+    if not email:
+        return RedirectResponse("/login", status_code=302)
+    
+    #  Get the commenter (current user)
+    user_query = db.collection("User").where("email", "==", email).limit(1).stream()
+    commenter = None
+    found_user = False
+    for u in user_query:
+        commenter = u.to_dict().get("UserName")  # Or use correct field name like "username"
+        found_user = True
+        break
+
+    if not found_user:
+        print("User not found in Firestore")
+        return JSONResponse({"error": "User not found"}, status_code=404)
+
+    if not commenter:
+        return JSONResponse({"error": "Username not found for the user"}, status_code=404)
+
+    # Locate the original post
+    post_ref = db.collection("Post").document(post_owner)
+    post_doc = post_ref.get()
+    if not post_doc.exists:
+        return JSONResponse({"error": "Post not found"}, status_code=404)
+
+    post_data = post_doc.to_dict()
+    posts = post_data.get("Posts", [])
+
+    for post in posts:
+        if post["created_at"] == post_created_at:
+            post.setdefault("comments", []).append({
+                "commenter": commenter,
+                "text": comment,
+                "timestamp": datetime.utcnow().isoformat()
+            })
+            break
+
+    # Update post with new comment
+    post_ref.update({"Posts": posts})
+
+    return RedirectResponse(f"/viewpost/{post_owner}/{post['caption']}", status_code=303)
