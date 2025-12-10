@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_viewpost.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+    </head>
+    <body>
+        <div class="main-cont">
+           
+                <div class="post-image">
+                    <img src="{{ matched_post.image_url }}" alt="Post Image" style="max-width: 100%; border-radius: 8px;">
+                </div>
+
+            <h6> comments  </h6>
+            <div class="first-5">
+                {% for comment in comments %}
+                    <div class="comment-item">
+                      <p><strong>{{ comment.commenter }}</strong>: {{ comment.text }}</p>
+                        
+                     </div>
+                {% else %}
+                    <p>No comments yet.</p>
+                {% endfor %}
+            </div>
+            <input type="checkbox" id="expand-comments-checkbox" class="expand-comments-checkbox" hidden>
+            <label for="expand-comments-checkbox" class="expand-comments-btn">Show more comments</label>
+            
+            <div id="remaining-comments" class="remaining-comments">
+                {% for comment in remaining_comments %}
+                    <div class="comment-item">
+                        <p><strong>{{ comment.commenter }}</strong>: {{ comment.text }}</p>
+                        <small>{{ comment.timestamp }}</small>
+                    </div>
+                {% endfor %}
+            </div>
+           
+            <div class="post-info">
+                <p><strong>Posted by:</strong> {{ matched_post.username }}</p>
+                <form action="/add_comment" method="post">
+                    <input type="hidden" name="post_owner" value="{{ matched_post.username }}">
+                    <input type="hidden" name="post_created_at" value="{{ matched_post.created_at }}">
+                    <label for="comment">Comment</label>
+                    <textarea id="comment" name="comment" maxlength="200" placeholder="Write your comment..." required></textarea>
+                    <button type="submit" class="comment-btn">Post Comment</button>
+                </form>
+            </div>
+          
+
+
+
+
+
+
+
+
+        </div>
+    </body>
+
+
+
+
+
+
+
+
+
+
+
+
+</html>

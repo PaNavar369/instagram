@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_createpost.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+    </head>
+
+    <nav class="navbar">
+        <button class="back-btn" onclick="window.location.href='/home.html'">← Back</button>
+        <div class="navbar-title">create a post</div>
+    </nav>
+    
+
+
+    <body>
+        <main class="main">
+            <form id="createPostForm" action="/create_post" method="POST" enctype="multipart/form-data" >
+                <div>
+                    <label for="caption">Caption:</label>
+                    <textarea id="caption" name="caption" required></textarea>
+                </div>
+                
+                <div>
+                    <label for="image">Upload Image (PNG/JPG only):</label>
+                    <input type="file" id="image" name="image" accept="image/png, image/jpg, image/jpeg" required>
+                </div>
+
+                <button type="submit" onclick="window.location.href='/home.html'">Create Post</button>
+            </form>
+
+
+        </main>
+
+    </body>
+</html>

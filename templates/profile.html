@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_profile.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+    </head>
+
+ <body>
+    <div class="box">
+        <button class="Back" onclick="history.back()">Back</button>
+        <div class="details-cont">
+            <div class="profiepic">
+                <img id="profilepic" src="./static/profile.png" alt="profilepic" />
+                <input type="file" id="file-input" accept="image/png, image/jpeg" style="display: none;" />
+                <p>{{UserName}}</p>
+                
+            </div>
+            <div class="user-info">
+             <p> {{FirstName}}</p>
+                 <div class="firstNameexcluded">
+                    <div class="postscount">
+                       <a> Posts</p>
+                       <p> {{posts_count}} </p>
+                    </div>
+                   
+                    <div class="following">
+                        <a href="/following/{{UserName}}" class="info-link">
+                        <p> Following </p>
+                        </a>
+                        <p> {{following_count}} </p>
+                    </div>
+                  
+                   
+                    <div class="followers">
+                        <!-- 'user' here is the user whose profile you're viewing -->
+                         <a href="/followers/{{UserName}}" class="info-link">
+                        <p> Followers </p>
+                        </a>
+                        <p> {{followers_count}} </p>
+                    </div>
+                    
+                 </div>
+            </div>
+
+
+        </div>
+    
+        <div class="post-main-cont">
+            <div class="post-cont">
+                {% if not posts %}
+                <h2>No posts yet</h2>
+                {% else %}
+                    {% for p in posts %}  {# Reverse to show latest first #}
+                    <div class="post">
+                        <img src="{{ p.image_url }}" alt="Post image" class="post-img">
+                        <p>{{ p.caption }}</p>
+                        <small>{{ p.created_at }}</small>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+ </body>
+
+
+
+
+</html>

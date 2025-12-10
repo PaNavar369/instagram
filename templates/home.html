@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title> firebase login </title>
+    <link type="text/css" href="{{ url_for('static', path='/style_home.css') }}" rel="stylesheet"/>
+    <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+
+
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">
+        <img id="profilepic" src="./static/profile.png" alt="profilepic" />
+        </div>
+        
+
+        <div class="nav-right">
+          <button class="profile" onclick='window.location.href="profile.html"'> profile  </button>  &nbsp;
+          <button class="create-post" onclick="window.location.href='create_post.html'">Create Post </button>
+          <button class="SignOut" id="sign-out-user" > SignOut</button>
+        </div>
+      </nav>
+    <main class="main">
+      {%if posts_list %}
+      <div class="timeline">
+        {%for posts in posts_list%}
+        <div class="posts-cont">
+            <div class="image-box">
+              <img src="{{ posts.image_url }}" alt="Post Image" style="max-width: 100%; height: auto;">
+            </div>
+            <div class="posts-info">
+              <p>{{ posts.Username }}</p>
+              <p>{{posts.caption}}</p>
+              <small>{{ posts.created_at }}</small>
+              
+              <button   onclick="window.location.href='/viewpost/{{posts.Username}}/{{posts.caption}}'"  class="viewpost"> ViewPost </button>
+             
+            </div>
+            
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- If no posts -->
+    <h2>Welcome to Instagram replica</h2>
+    {% endif %}
+    </main>
+    
+</body>
+
+
+
+
+
+
+
+
+</html>

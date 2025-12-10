@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_main.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+
+    </head>
+
+    <body>
+
+        <form  id="login-box" method="POST" action="/"  method="POST">
+        {%if error_message%}
+          <p style="color: red;">{{ error_message }}</p>
+        {% endif %}
+        Email: <input type="email" name ="email" id="email" placeholder="enter your mail "><br>
+        password : <input type="password" name="password" id="password" placeholder="enter password" ><br>
+        <button id="login-btn"   name="action" value="login"> Login </button> <br>
+        <a href="/signup.html">Create a account </a>
+       </form>
+    </body>
+
+
+
+
+
+
+    </html>

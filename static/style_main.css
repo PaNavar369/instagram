@@ -1,0 +1,43 @@
+#login-box {
+    background-color: #ffffff;
+    padding: 30px;
+    width: 300px;
+    margin: 100px auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  
+  #login-box input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  
+  #login-box button {
+    width: 60%;
+    padding: 10px;
+    margin: 10px 5px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  #login-box button:hover {
+    background-color: #45a049;
+  }
+  
+  #login-box label {
+    display: block;
+    margin-top: 10px;
+    text-align: left;
+  }
+  

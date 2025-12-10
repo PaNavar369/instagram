@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title> firebase login </title>
+        <link type="text/css" href="{{ url_for('static', path='/style_followers.css') }}" rel="stylesheet"/>
+        <script type="module" src="{{ url_for('static', path='/firebaselogin.js') }}"></script> 
+    </head>
+
+
+    <nav class="navbar">
+        <button class="back-btn" onclick="history.back()">Back</button>
+    </nav>
+
+    <body>
+        
+
+
+
+        <div class="main-container">
+            <form action="/search" method="get" class="search">
+                <input type="text" name="query" placeholder="Search for user..." class="search-input" required>
+                <button type="submit" class="search-btn" onclick="window.location.href='/following.html'">Search</button>
+            </form>
+            <div class="fetched-results">
+                {% for users in followers_list%}
+                <div class="user-db">
+                    <a href="/profile/{{users.UserName}}" class="plain-link">
+                        <div class="names">
+                            <p>{{users.FirstName}}</p>
+                            <h6>{{users.UserName}}</h6>
+                        </div>
+                    </a>
+                  
+                {% if {'UserName': users.UserName} not in follower %}
+                <form  action="/Follow" class="Follow-action" Method="post">
+                    <input type="hidden" name="user_UserName" value="{{ users.UserName }}">
+                    <button class="Follow"> Follow </button>
+                </form>
+                {% else %}
+                    <button disabled>Following</button>
+                {% endif %}
+                    
+                
+                   
+                    
+                </div>
+                {%endfor%}
+                
+
+            
+            </div>
+
+        </div>
+
+       
+
+    </body>
+
+
+
+
+
+
+
+
+</html>
