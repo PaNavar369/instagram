@@ -9,7 +9,11 @@
     <body>
 
         <nav class="navbar">
+<<<<<<< HEAD
             <button class="back-btn" onclick="history.back()">Back</button>
+=======
+            <button class="back-btn" onclick="window.location.href='/profile.html'">Back</button>
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
         </nav>
 
         <div class="main-container">
@@ -18,10 +22,17 @@
                 <button type="submit" class="search-btn" onclick="window.location.href='/following.html'">Search</button>
             </form>
 
+<<<<<<< HEAD
         
             {% for user in matched_users%}
             <div class="user-db">
                 <a href="/profile/{{user.UserName}}" class="plain-link">
+=======
+
+            {% for user in matched_users%}
+            <div class="user-db">
+                <a href="/profile" class="plain-link">
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
                     <div class="names">
                         <p>{{user.FirstName}}</p>
                         <h6>{{user.UserName}}</h6>
@@ -44,6 +55,7 @@
             </div>
                
             {%endfor%}
+<<<<<<< HEAD
            
 
         
@@ -53,6 +65,19 @@
               {%for user in users%}
                 <div class="user-db">
                     <a href="/profile/{{user.UserName}}" class="plain-link">
+=======
+
+            
+            
+
+
+
+            <div class="fetched-results">
+                <h6>  users form data base </h6>
+              {%for user in users%}
+                <div class="user-db">
+                    <a href="/profile" class="plain-link">
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
                         <div class="names">
                             <p>{{user.FirstName}}</p>
                             <h6>{{user.UserName}}</h6>

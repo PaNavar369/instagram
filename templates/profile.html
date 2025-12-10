@@ -8,13 +8,21 @@
 
  <body>
     <div class="box">
+<<<<<<< HEAD
         <button class="Back" onclick="history.back()">Back</button>
+=======
+        <button class="Back" onclick="window.location.href='/home.html'">Back</button>
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
         <div class="details-cont">
             <div class="profiepic">
                 <img id="profilepic" src="./static/profile.png" alt="profilepic" />
                 <input type="file" id="file-input" accept="image/png, image/jpeg" style="display: none;" />
                 <p>{{UserName}}</p>
+<<<<<<< HEAD
                 
+=======
+                <button id="add-photo-btn" onclick="document.getElementById('file-input').click();">Add Photo</button>
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
             </div>
             <div class="user-info">
              <p> {{FirstName}}</p>
@@ -25,7 +33,11 @@
                     </div>
                    
                     <div class="following">
+<<<<<<< HEAD
                         <a href="/following/{{UserName}}" class="info-link">
+=======
+                        <a href="/following.html" class="info-link">
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
                         <p> Following </p>
                         </a>
                         <p> {{following_count}} </p>
@@ -34,7 +46,12 @@
                    
                     <div class="followers">
                         <!-- 'user' here is the user whose profile you're viewing -->
+<<<<<<< HEAD
                          <a href="/followers/{{UserName}}" class="info-link">
+=======
+                         <a href="/following"   class="info-link">
+
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
                         <p> Followers </p>
                         </a>
                         <p> {{followers_count}} </p>
@@ -45,6 +62,7 @@
 
 
         </div>
+<<<<<<< HEAD
     
         <div class="post-main-cont">
             <div class="post-cont">
@@ -63,6 +81,15 @@
         </div>
     </div>
     
+=======
+
+        <div class="post-cont">
+            
+
+        </div>
+
+    </div>
+>>>>>>> 85857dddb9e7f012798e037ef2f56cf0fd2991ed
  </body>
 
 
